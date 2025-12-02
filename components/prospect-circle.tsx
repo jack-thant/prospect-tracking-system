@@ -9,9 +9,9 @@ interface ProspectCircleProps {
     value: number
     daysLeft: number
     maxValue: number
-    onRestore: (id: string) => void
     onRemove: (id: string) => void
     onViewDetails: (id: string) => void
+    onEdit: (id: string) => void
 }
 
 export function ProspectCircle({
@@ -20,13 +20,13 @@ export function ProspectCircle({
     value,
     daysLeft,
     maxValue,
-    onRestore,
     onRemove,
-    onViewDetails, // <--- Destructure here
+    onViewDetails,
+    onEdit, // <--- Destructure here
 }: ProspectCircleProps) {
     const [isHovered, setIsHovered] = useState(false)
 
-    // ... (Keep Size, Color, and Flex calculations exactly as they were) ...
+    // ... (Size, Color, and Flex calculations remain the same) ...
     const sizePercentage = maxValue > 0 ? (value / maxValue) * 100 : 50
     const circleSize = Math.max(180, (sizePercentage / 100) * 300)
     
@@ -56,10 +56,10 @@ export function ProspectCircle({
             />
 
             <div className="relative z-10 my-2"> 
-                {/* Main Circle Button */}
+                {/* Main Circle - Opens Details */}
                 <motion.button
                     layout
-                    onClick={() => onRestore(id)}
+                    onClick={() => onViewDetails(id)} 
                     className={`relative rounded-full flex items-center justify-center cursor-pointer transition-shadow bg-gradient-to-br ${getCircleColor()} shadow-lg hover:shadow-xl`}
                     style={{ width: circleSize, height: circleSize }}
                     whileHover={{ scale: 1.05 }}
@@ -93,18 +93,18 @@ export function ProspectCircle({
                     <AnimatePresence>
                         {isHovered && (
                             <>
-                                {/* View Button */}
+                                {/* Edit Button (Replaces Restore) */}
                                 <motion.button
                                     initial={{ opacity: 0, y: -10, scale: 0.8 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                     exit={{ opacity: 0, y: -5, scale: 0.8 }}
                                     onClick={(e) => {
                                         e.stopPropagation()
-                                        onViewDetails(id)
+                                        onEdit(id)
                                     }}
-                                    className="px-4 py-1.5 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-md text-xs font-bold rounded-full hover:bg-slate-50 transition-colors whitespace-nowrap"
+                                    className="px-4 py-1.5 bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800 shadow-md text-xs font-bold rounded-full hover:bg-blue-100 transition-colors whitespace-nowrap"
                                 >
-                                    Details
+                                    Edit
                                 </motion.button>
 
                                 {/* Remove Button */}
@@ -133,6 +133,7 @@ export function ProspectCircle({
                 className="relative w-px border-l-2 border-dashed border-gray-300 dark:border-slate-600"
             >
                 {daysLeft > 0 && (
+                     // ... Arrow and dot ...
                     <div className="absolute -top-1 left-1/2 -translate-x-1/2 text-gray-300 dark:text-slate-600">
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
                             <path d="M12 21l-12-18h24z" />

@@ -98,25 +98,51 @@ export function useProspects() {
     })
   }
 
-  const addProspect = (data: {
-    name: string,
-    value: number,
-    customerName: string,
-    department: string,
-    lastUpdate: string,
-    remark: string
+  const addProspect = (data: { 
+    name: string, 
+    value: number, 
+    customerName: string, 
+    department: string, 
+    lastUpdate: string, 
+    remark: string,
+    daysLeft: number 
   }) => {
+
+    const ageInDays = EXPIRY_DAYS - data.daysLeft
+    // We add a small buffer (1000ms) to ensure the math floor calculation hits the right integer
+    const backdatedCreatedAt = Date.now() - (ageInDays * MS_PER_DAY) - 1000
+
     const newProspect: Prospect = {
       id: Date.now().toString(),
       ...data,
-      createdAt: Date.now(),
-      daysLeft: EXPIRY_DAYS,
+      createdAt: backdatedCreatedAt, // Use the calculated past date
+      daysLeft: data.daysLeft, 
     }
     setProspects([...prospects, newProspect])
   }
 
   const removeProspect = (id: string) => {
     setProspects(prospects.filter((p) => p.id !== id))
+  }
+
+  const updateProspect = (id: string, updatedData: Partial<Prospect>) => {
+    setProspects(prev => prev.map(p => {
+      if (p.id !== id) return p;
+      
+      // If the 'lastUpdate' date changed, we should probably recalculate 'createdAt' 
+      // so the circle jumps back up (restoring days based on the new date).
+      let newCreatedAt = p.createdAt;
+      if (updatedData.daysLeft !== undefined) {
+          const targetAgeDays = EXPIRY_DAYS - updatedData.daysLeft
+          newCreatedAt = Date.now() - (targetAgeDays * MS_PER_DAY)
+      }
+
+      return {
+        ...p,
+        ...updatedData,
+        createdAt: newCreatedAt
+      }
+    }))
   }
 
   const restoreDays = (id: string) => {
@@ -137,6 +163,7 @@ export function useProspects() {
     prospects: getProspectsWithDecay(),
     isLoading,
     addProspect,
+    updateProspect,
     removeProspect,
     restoreDays,
     getMaxValue,

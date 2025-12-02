@@ -8,10 +8,11 @@ import { ProspectInputModal } from "@/components/prospect-input-modal"
 import { ProspectDetailsModal } from "@/components/prospect-details-modal"
 
 export default function Home() {
-  const { prospects, isLoading, addProspect, removeProspect, restoreDays, getMaxValue } = useProspects()
+  const { prospects, isLoading, addProspect, removeProspect, updateProspect, getMaxValue } = useProspects()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [selectedProspect, setSelectedProspect] = useState<Prospect | null>(null)
+  const [editingId, setEditingId] = useState<string | null>(null)
 
   // Ensure component is mounted before rendering (hydration fix)
   useEffect(() => {
@@ -25,6 +26,22 @@ export default function Home() {
       </div>
     )
   }
+
+  const handleEdit = (id: string) => {
+    setEditingId(id)
+    setIsModalOpen(true)
+  }
+
+  // Helper to open modal for adding (reset ID)
+  const handleAdd = () => {
+    setEditingId(null)
+    setIsModalOpen(true)
+  }
+
+  // Find the data object if we are editing
+  const prospectToEdit = editingId 
+    ? prospects.find(p => p.id === editingId) 
+    : undefined
 
   const maxValue = getMaxValue()
 
@@ -64,7 +81,7 @@ export default function Home() {
             {/* Prospects container with horizontal scroll */}
             <div className="absolute inset-0 overflow-x-auto overflow-y-hidden">
               <div className="flex h-full items-stretch gap-12 px-8 py-4 min-w-max">
-                {prospects.map((prospect) => (
+                {[...prospects].reverse().map((prospect) => (
                   <ProspectCircle
                     key={prospect.id}
                     id={prospect.id}
@@ -72,7 +89,7 @@ export default function Home() {
                     value={prospect.value}
                     daysLeft={prospect.daysLeft}
                     maxValue={maxValue}
-                    onRestore={restoreDays}
+                    onEdit={handleEdit}
                     onRemove={removeProspect}
                     onViewDetails={() => setSelectedProspect(prospect)}
                   />
@@ -90,7 +107,7 @@ export default function Home() {
 
       {/* Floating Action Button */}
       <motion.button
-        onClick={() => setIsModalOpen(true)}
+        onClick={handleAdd}
         className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 hover:bg-blue-700 text-white rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all z-20"
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.95 }}
@@ -103,8 +120,13 @@ export default function Home() {
       <ProspectInputModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
+        initialData={prospectToEdit} // Pass the found data
         onSubmit={(data) => {
-          addProspect(data)
+          if (editingId) {
+            updateProspect(editingId, data)
+          } else {
+            addProspect(data)
+          }
           setIsModalOpen(false)
         }}
       />
